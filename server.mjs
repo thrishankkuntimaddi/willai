@@ -184,8 +184,10 @@ const server = http.createServer(async (req, res) => {
 /* ---------------- boot ---------------- */
 await store.open();
 const refresh = () => collect().then(() => Q.clearCache()).catch(e => console.error('[collect]', e));
-const last = await store.lastRun();
-console.log(`[db] ${store.db().kind}; last collection ${last?.started_at ? new Date(last.started_at).toISOString() : 'never'}`);
-if (!last || Date.now() - new Date(last.started_at).getTime() > REFRESH_MS) refresh();
+const last = await store.lastRun(), tried = await store.lastAttempt();
+console.log(`[db] ${store.db().kind}; last collection ${last?.started_at ? new Date(last.started_at).toISOString() : 'never'}`
+  + (tried && tried.took_ms == null ? `; an unfinished run started ${new Date(tried.started_at).toISOString()}` : ''));
+// Judged by the last attempt, so a run that crashed the server is not restarted on every boot.
+if (!tried || Date.now() - new Date(tried.started_at).getTime() > REFRESH_MS) refresh();
 setInterval(refresh, REFRESH_MS).unref();
 server.listen(PORT, HOST, () => console.log(`WillAI → http://${HOST === '0.0.0.0' ? 'localhost' : HOST}:${PORT}`));

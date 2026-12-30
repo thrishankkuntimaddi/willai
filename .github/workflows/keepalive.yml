@@ -16,7 +16,15 @@ jobs:
     timeout-minutes: 3
     steps:
       - name: Ping /api/health
-        run: curl -fsS --retry 4 --retry-delay 15 --max-time 60 "${API_URL:-https://willai-api-doyy.onrender.com}/api/health"
+        # On failure, show what the host answered (Render's 502 and 429 pages say why), so the log explains the failure.
+        run: |
+          url="${API_URL:-https://willai-api-doyy.onrender.com}/api/health"
+          if ! curl -fsS --retry 4 --retry-delay 15 --max-time 60 "$url"; then
+            echo "::group::Last answer from $url"
+            curl -sS -i --max-time 60 "$url" | head -c 2000 || true
+            echo; echo "::endgroup::"
+            exit 1
+          fi
         env:
           API_URL: ${{ vars.API_URL }}
       - name: Keep this schedule switched on
