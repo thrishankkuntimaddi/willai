@@ -112,3 +112,16 @@ test('trends, market and suggestions', async () => {
   const s = await Q.suggest('react');
   assert.equal(s[0].k, 'react developer');
 });
+
+test('an unfinished collection counts as an attempt but not as the last run', async () => {
+  const before = await store.lastRun();
+  const done = await store.startRun('2026-01-01T00:00:00Z');
+  await store.recordRun({ id: done, startedAt: '2026-01-01T00:00:00Z', tookMs: 1000, total: 5, sources: [] });
+  await store.startRun('2026-01-02T00:00:00Z');                 // the server died before this run finished
+  const last = await store.lastRun(), tried = await store.lastAttempt();
+  assert.equal(new Date(last.started_at).toISOString(), '2026-01-01T00:00:00.000Z');
+  assert.equal(last.total, 5);
+  assert.equal(new Date(tried.started_at).toISOString(), '2026-01-02T00:00:00.000Z');
+  assert.equal(tried.took_ms, null);
+  assert.ok(!before || before.took_ms != null);
+});

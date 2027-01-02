@@ -33,6 +33,8 @@ services:
         value: gemini-3.5-flash
       - key: GEMINI_API_KEY
         sync: false
+      - key: COLLECT_CONCURRENCY    # sources fetched at once; 10 is too much memory and CPU for the free instance
+        value: "3"
       - key: TRUST_PROXY_HOPS        # rate limits read the client address the proxy appended to X-Forwarded-For
         value: "1"
       - key: ALLOWED_ORIGINS
